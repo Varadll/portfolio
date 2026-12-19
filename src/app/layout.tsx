@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Fraunces, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
-import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -77,7 +76,6 @@ export default async function RootLayout({
             <Footer settings={settings} />
           </AuthProvider>
         </ThemeProvider>
-        <Analytics />
       </body>
     </html>
   );

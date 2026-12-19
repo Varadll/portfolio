@@ -30,7 +30,7 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 // Admin role is determined purely by email (no DB roundtrip, can't hang).
-// Set NEXT_PUBLIC_ADMIN_EMAIL in .env.local and in the Vercel project settings.
+// Set NEXT_PUBLIC_ADMIN_EMAIL in .env.local and in the Netlify site settings.
 function resolveRole(user: User | null): "admin" | null {
   if (!user?.email) return null;
   const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;

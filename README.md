@@ -1,6 +1,6 @@
 # Varad Kanade — portfolio
 
-Next.js 16 (App Router) + Supabase + Tailwind v4, deployed on Vercel.
+Next.js 16 (App Router) + Supabase + Tailwind v4, deployed on Netlify.
 
 ## Pages
 
@@ -16,7 +16,7 @@ Next.js 16 (App Router) + Supabase + Tailwind v4, deployed on Vercel.
 
 Press <kbd>⌘K</kbd> or <kbd>/</kbd> anywhere to search.
 
-## Environment variables (Vercel → Settings → Environment Variables)
+## Environment variables (Netlify → Site configuration → Environment variables)
 
 | Name | Required | Notes |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Press <kbd>⌘K</kbd> or <kbd>/</kbd> anywhere to search.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | server only, never expose |
 | `ADMIN_EMAIL` / `NEXT_PUBLIC_ADMIN_EMAIL` | yes | the one account allowed into `/admin` |
-| `NEXT_PUBLIC_SITE_URL` | recommended | e.g. `https://your-domain.com`; used for canonical links, sitemap, RSS, share images. Falls back to Vercel's production URL. |
+| `NEXT_PUBLIC_SITE_URL` | recommended | e.g. `https://your-domain.com`; used for canonical links, sitemap, RSS, share images. Falls back to Netlify's `URL`. |
 | `RESEND_API_KEY`, `CONTACT_TO_EMAIL` | optional | email me when someone uses the contact form |
 | `CONTACT_FROM_EMAIL` | optional | a sender on a domain verified in Resend; defaults to Resend's test sender |
 
@@ -56,7 +56,7 @@ Posts and project case studies are Markdown. In the admin editor:
 
 ## Caching
 
-Public pages are static and served from Vercel's cache. Saving anything in the admin
+Public pages are static and served from Netlify's CDN. Saving anything in the admin
 panel calls `/api/revalidate`, which marks every page stale so the next visitor gets
 fresh content; pages also refresh once a day as a fallback.
 

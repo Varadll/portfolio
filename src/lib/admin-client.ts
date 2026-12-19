@@ -45,7 +45,7 @@ function sanitizeExt(name: string): string {
  * Upload a file directly from the browser to the portfolio-images Supabase
  * bucket. Requires an RLS INSERT policy on storage.objects that allows
  * authenticated users to write to this bucket (see supabase-migrations/
- * 004-storage-insert-policy.sql). This avoids serverless function payload limits (4.5 MB on Vercel).
+ * 004-storage-insert-policy.sql). This avoids serverless function payload limits (6 MB on Netlify Functions).
  * @param file Browser File from an <input type="file" /> change event.
  * @param prefix Short tag for the filename (e.g. "project", "cert", "logo",
  *               "profile", "resume"). Non-alphanumeric chars are stripped.
