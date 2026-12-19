@@ -1,53 +1,37 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { requireAdmin } from "@/lib/server/admin-auth";
+
+// Tables the admin panel may touch. Anything else is refused, so a stolen
+// session can't reach auth or storage tables through the service role.
+const TABLES = new Set([
+  "projects",
+  "project_testimonials",
+  "experience",
+  "education",
+  "certifications",
+  "contact_messages",
+  "site_settings",
+  "posts",
+]);
+
+const ORDER_COLUMNS = new Set(["sort_order", "created_at", "updated_at", "published_at"]);
 
 // Generic admin CRUD route — uses service role key to bypass RLS
 export async function POST(request: Request) {
   try {
-    // Verify the caller is an authenticated admin before using the service role
-    const cookieStore = await cookies();
-    const authClient = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll() {
-            // Route handlers can set cookies but we do not need to refresh here
-          },
-        },
-      }
-    );
-
-    const {
-      data: { user },
-      error: userError,
-    } = await authClient.auth.getUser();
-    if (userError || !user) {
-      console.error("[admin/crud] unauthenticated", userError);
-      return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-    }
-
-    const adminEmail = process.env.ADMIN_EMAIL;
-    if (!adminEmail) {
-      console.error("[admin/crud] ADMIN_EMAIL env var not set");
-      return NextResponse.json(
-        { error: "Server misconfigured: ADMIN_EMAIL not set" },
-        { status: 500 }
-      );
-    }
-    if (user.email?.toLowerCase() !== adminEmail.toLowerCase()) {
-      console.error("[admin/crud] forbidden", user.email);
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const denied = await requireAdmin();
+    if (denied) {
+      return NextResponse.json({ error: denied.error }, { status: denied.status });
     }
 
     const admin = getSupabaseAdmin();
 
-    const { table, operation, data, id } = await request.json();
+    const { table, operation, data, id, orderBy, ascending } = await request.json();
+
+    if (typeof table !== "string" || !TABLES.has(table)) {
+      return NextResponse.json({ error: "Unknown table" }, { status: 400 });
+    }
 
     switch (operation) {
       case "insert": {
@@ -95,7 +79,9 @@ export async function POST(request: Request) {
         const { data: result, error } = await admin
           .from(table)
           .select("*")
-          .order("sort_order", { ascending: true });
+          .order(ORDER_COLUMNS.has(orderBy) ? orderBy : "sort_order", {
+            ascending: ascending !== false,
+          });
         if (error) {
           console.error("[admin/crud] select", table, error);
           return NextResponse.json({ error: error.message }, { status: 400 });
