@@ -36,6 +36,27 @@ in the Supabase SQL editor. They are safe to re-run.
 - `006-posts.sql`: the `posts` table for Writing, plus the `availability` and `now` settings.
 - `007-project-case-study.sql`: `case_study_md` and `demo_video_url` on projects.
 
+## Moving to a new Supabase project
+
+1. Create a project at supabase.com with an email you control.
+2. In its SQL editor, run **`supabase-new-project.sql`**: the whole schema in one file
+   (use this instead of `supabase-setup.sql` + migrations on a fresh project).
+3. Copy the content across. It only reads from the old project:
+
+   ```bash
+   OLD_SUPABASE_URL=https://OLD-REF.supabase.co \
+   OLD_SUPABASE_KEY=old-anon-key \
+   NEW_SUPABASE_URL=https://NEW-REF.supabase.co \
+   NEW_SUPABASE_SERVICE_KEY=new-service-role-key \
+   node scripts/copy-supabase.mjs
+   ```
+
+   Add `DRY_RUN=1` first to preview. With the old anon key, draft projects and contact
+   messages aren't readable, so they aren't copied.
+4. New project → Authentication → Users → **Add user** with your `ADMIN_EMAIL`.
+5. In Netlify, update `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
+   `SUPABASE_SERVICE_ROLE_KEY`, then redeploy.
+
 ## Writing posts and case studies
 
 Posts and project case studies are Markdown. In the admin editor:
