@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Varad Kanade — portfolio
 
-## Getting Started
+Next.js 16 (App Router) + Supabase + Tailwind v4, deployed on Vercel.
 
-First, run the development server:
+## Pages
+
+| Route | What it is |
+| --- | --- |
+| `/` | Hero, "Now" strip, selected work, latest writing, recent experience, contact |
+| `/projects`, `/projects/[slug]` | All projects; each with demo video and a "How it works" case study (Markdown + Mermaid) |
+| `/blog`, `/blog/[slug]` | Writing: notes, experiments, results, essays (Markdown, code highlighting, diagrams, video) |
+| `/blog/rss.xml` | RSS feed |
+| `/about` | Bio, experience, education, certifications |
+| `/contact` | Contact form (saved to Supabase, optional email via Resend) |
+| `/admin` | Admin panel (sign in at `/admin/login`) |
+
+Press <kbd>⌘K</kbd> or <kbd>/</kbd> anywhere to search.
+
+## Environment variables (Vercel → Settings → Environment Variables)
+
+| Name | Required | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | yes | |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | server only, never expose |
+| `ADMIN_EMAIL` / `NEXT_PUBLIC_ADMIN_EMAIL` | yes | the one account allowed into `/admin` |
+| `NEXT_PUBLIC_SITE_URL` | recommended | e.g. `https://your-domain.com`; used for canonical links, sitemap, RSS, share images. Falls back to Vercel's production URL. |
+| `RESEND_API_KEY`, `CONTACT_TO_EMAIL` | optional | email me when someone uses the contact form |
+| `CONTACT_FROM_EMAIL` | optional | a sender on a domain verified in Resend; defaults to Resend's test sender |
+
+## Database
+
+Run `supabase-setup.sql` once, then every file in `supabase-migrations/` in order
+in the Supabase SQL editor. They are safe to re-run.
+
+- `006-posts.sql`: the `posts` table for Writing, plus the `availability` and `now` settings.
+- `007-project-case-study.sql`: `case_study_md` and `demo_video_url` on projects.
+
+## Writing posts and case studies
+
+Posts and project case studies are Markdown. In the admin editor:
+
+- **Flow diagram / Sequence** inserts a Mermaid diagram, for example:
+
+  ````md
+  ```mermaid
+  flowchart LR
+    U[User] --> API[API route] --> C{Redis cache}
+    C -- miss --> LLM[LLM] --> E[RAGAS / DeepEval]
+  ```
+  ````
+
+- **Upload** puts an image or an `.mp4`/`.webm` (max 50 MB on Supabase's free tier) into storage and inserts it.
+- A YouTube or Loom link on its own line becomes an embedded player.
+- **Preview** renders exactly what the public page will show.
+
+## Caching
+
+Public pages are static and served from Vercel's cache. Saving anything in the admin
+panel calls `/api/revalidate`, which marks every page stale so the next visitor gets
+fresh content; pages also refresh once a day as a fallback.
+
+## Develop
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -1,31 +1,34 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function ThemeToggle({ className }: { className?: string }) {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  // resolvedTheme is the real one when the user is on "system".
+  const { resolvedTheme, setTheme } = useTheme();
+  // false during SSR/hydration, true on the client: avoids a theme mismatch.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
-  useEffect(() => setMounted(true), []);
-
-  if (!mounted) {
-    return <div className={cn("h-9 w-9", className)} />;
-  }
+  const isDark = mounted && resolvedTheme === "dark";
 
   return (
     <button
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
       className={cn(
-        "inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors",
-        "hover:bg-secondary text-muted hover:text-primary",
+        "inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors",
+        "text-muted hover:bg-secondary hover:text-primary",
         className
       )}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
-      {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+      {mounted ? isDark ? <Sun size={18} /> : <Moon size={18} /> : <span className="h-[18px] w-[18px]" />}
     </button>
   );
 }
