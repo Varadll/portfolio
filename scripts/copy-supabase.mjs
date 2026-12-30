@@ -18,6 +18,10 @@
  *   NEW_SUPABASE_SERVICE_KEY=<new project's service_role key> \
  *   node scripts/copy-supabase.mjs
  *
+ * No copy of the old anon key? Leave OLD_SUPABASE_KEY out and set
+ * OLD_SITE_URL=https://your-live-site instead: the key is public and is read
+ * from the site's JavaScript, the same way a visitor's browser receives it.
+ *
  * Add DRY_RUN=1 to see what would be copied without writing anything.
  *
  * With only the old ANON key, Row Level Security hides draft projects and
@@ -47,7 +51,7 @@ const env = (name) => {
 };
 
 const OLD_URL = env("OLD_SUPABASE_URL");
-const OLD_KEY = env("OLD_SUPABASE_KEY");
+let OLD_KEY = process.env.OLD_SUPABASE_KEY?.trim();
 const NEW_URL = env("NEW_SUPABASE_URL");
 const NEW_KEY = env("NEW_SUPABASE_SERVICE_KEY");
 const DRY_RUN = process.env.DRY_RUN === "1";
@@ -121,10 +125,47 @@ async function copyFile(path) {
   return body.length;
 }
 
+/** True for a public (anon/publishable) key of the old project, never a secret one. */
+function isOldPublicKey(key) {
+  if (key.startsWith("sb_publishable_")) return true;
+  try {
+    const claims = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString());
+    return claims.role === "anon" && (!claims.ref || claims.ref === new URL(OLD_URL).hostname.split(".")[0]);
+  } catch {
+    return false;
+  }
+}
+
+/** Finds the old public key in the JavaScript the live site serves. */
+async function findPublicKey(site) {
+  const scripts = new Set();
+  const keyRe = /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+|sb_publishable_[\w-]+/g;
+  for (const page of ["/", "/admin/login"]) {
+    const res = await fetch(new URL(page, site));
+    if (!res.ok) continue;
+    const html = await res.text();
+    for (const m of html.matchAll(/\/_next\/static\/[^"'\\\s)]+?\.js/g)) scripts.add(m[0]);
+  }
+  for (const path of scripts) {
+    const res = await fetch(new URL(path, site));
+    if (!res.ok) continue;
+    const found = (await res.text()).match(keyRe)?.find(isOldPublicKey);
+    if (found) return found;
+  }
+  throw new Error(
+    `could not find the old public key on ${site} (checked ${scripts.size} scripts). Is that your live site's address?`
+  );
+}
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function main() {
   console.log(`From ${OLD_URL}\nTo   ${NEW_URL}${DRY_RUN ? "\n(DRY RUN: nothing will be written)" : ""}\n`);
+
+  if (!OLD_KEY) {
+    OLD_KEY = await findPublicKey(env("OLD_SITE_URL"));
+    console.log("Found the old public key on the live site.\n");
+  }
 
   const columns = await newColumns();
   const missing = TABLES.map(([t]) => t).filter((t) => !columns[t]);
