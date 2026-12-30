@@ -14,6 +14,10 @@ export interface Project {
   status: "draft" | "published";
   completion_status: "completed" | "in_progress";
   acknowledgement_html: string | null;
+  /** Markdown "how it works" write-up; ```mermaid blocks become diagrams. */
+  case_study_md: string | null;
+  /** YouTube / Loom link or an uploaded .mp4/.webm. */
+  demo_video_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -77,6 +81,27 @@ export interface ContactMessage {
   created_at: string;
 }
 
+export type PostKind = "note" | "experiment" | "result" | "essay";
+
+export interface Post {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content_md: string;
+  kind: PostKind;
+  tags: string[];
+  cover_image_url: string | null;
+  status: "draft" | "published";
+  featured: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A post without its body: what list pages need. */
+export type PostSummary = Omit<Post, "content_md"> & { reading_minutes: number };
+
 export interface SiteSettings {
   hero: {
     name: string;
@@ -101,5 +126,15 @@ export interface SiteSettings {
   projects_section: {
     heading: string;
     subtitle: string;
+  };
+  /** Shown as a status pill in the hero. */
+  availability: {
+    open: boolean;
+    text: string;
+  };
+  /** "What I'm working on / studying now" strip on the home page. */
+  now: {
+    heading: string;
+    items: string[];
   };
 }

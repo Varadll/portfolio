@@ -11,14 +11,17 @@ import {
 import GithubIcon from "@/components/ui/GithubIcon";
 import Container from "@/components/ui/Container";
 import Badge from "@/components/ui/Badge";
-import Button from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
+import VideoPlayer from "@/components/shared/VideoPlayer";
+import MermaidDiagrams from "@/components/shared/MermaidDiagrams";
+import { renderMarkdown } from "@/lib/markdown";
 import {
   fetchProjectBySlug,
   fetchProjects,
   fetchTestimonialsByProject,
 } from "@/lib/supabase-portfolio";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
   const projects = await fetchProjects();
@@ -37,6 +40,8 @@ export async function generateMetadata({
   return {
     title: project.title,
     description: project.tagline,
+    alternates: { canonical: `/projects/${slug}` },
+    openGraph: project.image_url ? { images: [project.image_url] } : undefined,
   };
 }
 
@@ -49,9 +54,10 @@ export default async function ProjectPage({
   const project = await fetchProjectBySlug(slug);
   if (!project) notFound();
 
-  const [allProjects, testimonials] = await Promise.all([
+  const [allProjects, testimonials, caseStudy] = await Promise.all([
     fetchProjects(),
     fetchTestimonialsByProject(project.id),
+    project.case_study_md ? renderMarkdown(project.case_study_md) : null,
   ]);
   const currentIndex = allProjects.findIndex((p) => p.slug === slug);
   const prevProject = currentIndex > 0 ? allProjects[currentIndex - 1] : null;
@@ -65,10 +71,10 @@ export default async function ProjectPage({
       <Container>
         {/* Back link */}
         <Link
-          href="/#projects"
-          className="inline-flex items-center gap-1 text-sm text-muted hover:text-primary transition-colors mb-8"
+          href="/projects"
+          className="mb-8 inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-primary"
         >
-          <ArrowLeft size={16} /> Back to projects
+          <ArrowLeft size={16} /> All projects
         </Link>
 
         {/* Hero image */}
@@ -79,6 +85,7 @@ export default async function ProjectPage({
               alt={project.title}
               fill
               className="object-cover"
+              sizes="(min-width: 1152px) 1088px, 100vw"
               priority
             />
           </div>
@@ -86,7 +93,7 @@ export default async function ProjectPage({
 
         {/* Title & meta */}
         <div className="max-w-3xl">
-          <h1 className="text-3xl sm:text-4xl font-bold text-primary">
+          <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
             {project.title}
           </h1>
           {project.tagline && (
@@ -96,49 +103,59 @@ export default async function ProjectPage({
           {/* Tech stack */}
           <div className="mt-4 flex flex-wrap gap-2">
             {project.tech_stack.map((tech) => (
-              <Badge key={tech} variant="accent">
+              <Badge key={tech}>
                 {tech}
               </Badge>
             ))}
           </div>
 
           {/* Links */}
-          <div className="mt-6 flex gap-3">
-            {project.live_url && (
-              <a
-                href={project.live_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button size="md">
-                  <ExternalLink size={16} /> Live Demo
-                </Button>
-              </a>
-            )}
-            {project.github_url && (
-              <a
-                href={project.github_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button variant="outline" size="md">
-                  <GithubIcon size={16} /> Source Code
-                </Button>
-              </a>
-            )}
-          </div>
+          {(project.live_url || project.github_url) && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {project.live_url && (
+                <ButtonLink href={project.live_url} external>
+                  <ExternalLink size={16} /> Open live site
+                </ButtonLink>
+              )}
+              {project.github_url && (
+                <ButtonLink href={project.github_url} external variant="outline">
+                  <GithubIcon size={16} /> Read the code
+                </ButtonLink>
+              )}
+            </div>
+          )}
 
           {/* Description */}
           <div
-            className="mt-8 prose prose-lg dark:prose-invert max-w-none"
+            className="prose prose-lg mt-8 max-w-none"
             dangerouslySetInnerHTML={{ __html: project.description_html }}
           />
         </div>
 
+        {/* Demo video */}
+        {project.demo_video_url && (
+          <div className="mt-12">
+            <h2 className="mb-4 font-heading text-2xl font-semibold">See it working</h2>
+            <VideoPlayer url={project.demo_video_url} title={project.title} />
+          </div>
+        )}
+
+        {/* Case study: architecture and how it works (Markdown + Mermaid) */}
+        {caseStudy && (
+          <div className="mt-12 max-w-3xl">
+            <h2 className="mb-2 font-heading text-2xl font-semibold">How it works</h2>
+            <div
+              className="prose prose-lg max-w-none"
+              dangerouslySetInnerHTML={{ __html: caseStudy.html }}
+            />
+            {caseStudy.hasDiagrams && <MermaidDiagrams />}
+          </div>
+        )}
+
         {/* Client testimonials — full, readable stack */}
         {testimonials.length > 0 && (
           <div className="mt-12">
-            <h2 className="text-xl font-semibold text-primary mb-6">
+            <h2 className="font-heading text-2xl font-semibold text-primary mb-6">
               What clients say
             </h2>
             <div className="grid gap-6 sm:grid-cols-1 lg:grid-cols-2">
@@ -202,11 +219,11 @@ export default async function ProjectPage({
         {/* Acknowledgement */}
         {project.acknowledgement_html && (
           <div className="mt-8 max-w-3xl">
-            <h2 className="text-xl font-semibold text-primary mb-3">
+            <h2 className="font-heading text-2xl font-semibold text-primary mb-3">
               Acknowledgement
             </h2>
             <div
-              className="prose dark:prose-invert max-w-none"
+              className="prose max-w-none"
               dangerouslySetInnerHTML={{
                 __html: project.acknowledgement_html,
               }}
@@ -217,7 +234,7 @@ export default async function ProjectPage({
         {/* Gallery */}
         {project.gallery_urls && project.gallery_urls.length > 0 && (
           <div className="mt-12">
-            <h2 className="text-xl font-semibold text-primary mb-4">
+            <h2 className="font-heading text-2xl font-semibold text-primary mb-4">
               Screenshots
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -230,6 +247,7 @@ export default async function ProjectPage({
                     src={url}
                     alt={`${project.title} screenshot ${i + 1}`}
                     fill
+                    sizes="(min-width: 640px) 50vw, 100vw"
                     className="object-cover"
                   />
                 </div>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   FolderKanban,
+  PenLine,
   Briefcase,
   GraduationCap,
   Award,
@@ -19,9 +20,11 @@ import EducationManager from "@/components/admin/EducationManager";
 import CertificationManager from "@/components/admin/CertificationManager";
 import SettingsManager from "@/components/admin/SettingsManager";
 import MessagesManager from "@/components/admin/MessagesManager";
+import PostManager from "@/components/admin/PostManager";
 
 const TABS = [
   { id: "projects", label: "Projects", icon: FolderKanban },
+  { id: "writing", label: "Writing", icon: PenLine },
   { id: "experience", label: "Experience", icon: Briefcase },
   { id: "education", label: "Education", icon: GraduationCap },
   { id: "certifications", label: "Certs", icon: Award },
@@ -36,11 +39,7 @@ export default function AdminDashboard() {
   const { signOut } = useAuth();
 
   const revalidate = async () => {
-    for (const path of ["/", "/projects"]) {
-      await fetch(`/api/revalidate?path=${encodeURIComponent(path)}`, {
-        method: "POST",
-      });
-    }
+    await fetch("/api/revalidate", { method: "POST" });
   };
 
   return (
@@ -84,6 +83,7 @@ export default function AdminDashboard() {
         {activeTab === "projects" && (
           <ProjectManager onMutate={revalidate} />
         )}
+        {activeTab === "writing" && <PostManager onMutate={revalidate} />}
         {activeTab === "experience" && (
           <ExperienceManager onMutate={revalidate} />
         )}

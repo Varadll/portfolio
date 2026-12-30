@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
   Star,
+  Upload,
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { cn, slugify } from "@/lib/utils";
@@ -26,6 +27,7 @@ import {
   deleteTestimonial,
 } from "@/lib/supabase-portfolio";
 import { uploadAdmin } from "@/lib/admin-client";
+import MarkdownEditor from "@/components/admin/MarkdownEditor";
 import type { Project, ProjectTestimonial } from "@/types/portfolio";
 
 interface Props {
@@ -49,6 +51,8 @@ interface FormData {
   completion_status: "completed" | "in_progress";
   sort_order: number;
   acknowledgement_html: string;
+  case_study_md: string;
+  demo_video_url: string;
 }
 
 const EMPTY_FORM: FormData = {
@@ -66,6 +70,8 @@ const EMPTY_FORM: FormData = {
   completion_status: "completed",
   sort_order: 0,
   acknowledgement_html: "",
+  case_study_md: "",
+  demo_video_url: "",
 };
 
 interface TestimonialDraft {
@@ -101,6 +107,27 @@ export default function ProjectManager({ onMutate }: Props) {
   const [tEditingId, setTEditingId] = useState<string | null>(null);
   const [tShowForm, setTShowForm] = useState(false);
   const [tSaving, setTSaving] = useState(false);
+
+  const caseStudyColumnsExist = projects.some((p) => "case_study_md" in p);
+  const [videoUploading, setVideoUploading] = useState(false);
+
+  const handleDemoVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 50 * 1024 * 1024) {
+      alert("That video is over 50 MB (the Supabase free-tier limit). Trim it, or upload to YouTube/Loom and paste the link.");
+      return;
+    }
+    setVideoUploading(true);
+    try {
+      const url = await uploadAdmin(file, "demo");
+      setForm((f) => ({ ...f, demo_video_url: url }));
+    } catch (err) {
+      alert("Upload failed: " + (err instanceof Error ? err.message : "Unknown error"));
+    }
+    setVideoUploading(false);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -155,6 +182,8 @@ export default function ProjectManager({ onMutate }: Props) {
       completion_status: p.completion_status || "completed",
       sort_order: p.sort_order,
       acknowledgement_html: p.acknowledgement_html || "",
+      case_study_md: p.case_study_md || "",
+      demo_video_url: p.demo_video_url || "",
     });
     setTDraft(EMPTY_TESTIMONIAL);
     setTEditingId(null);
@@ -187,6 +216,14 @@ export default function ProjectManager({ onMutate }: Props) {
         completion_status: form.completion_status,
         sort_order: form.sort_order,
         acknowledgement_html: form.acknowledgement_html || null,
+        // Only send the new columns once migration 007 has added them, so
+        // saving keeps working before the migration is run.
+        ...(caseStudyColumnsExist || form.case_study_md || form.demo_video_url
+          ? {
+              case_study_md: form.case_study_md || null,
+              demo_video_url: form.demo_video_url.trim() || null,
+            }
+          : {}),
       };
 
       if (editingId) {
@@ -550,6 +587,43 @@ export default function ProjectManager({ onMutate }: Props) {
             <p className="mt-1 text-xs text-muted">
               Shown as a badge on project cards and the detail page.
             </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-primary mb-1">
+              Demo video
+            </label>
+            <div className="flex gap-2">
+              <input
+                value={form.demo_video_url}
+                onChange={(e) => setForm((f) => ({ ...f, demo_video_url: e.target.value }))}
+                placeholder="YouTube or Loom link, or upload an .mp4 (max 50 MB)"
+                className="flex-1 rounded-lg border border-border bg-card px-3 py-2 text-sm text-primary focus:border-accent focus:ring-1 focus:ring-accent"
+              />
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted hover:text-primary">
+                {videoUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                Upload
+                <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={handleDemoVideoUpload} />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-primary mb-1">
+              How it works: architecture &amp; case study (Markdown)
+            </label>
+            <MarkdownEditor
+              value={form.case_study_md}
+              onChange={(v) => setForm((f) => ({ ...f, case_study_md: v }))}
+              uploadPrefix="project"
+              rows={14}
+              placeholder={"## Architecture\n\nUse the Flow diagram button to add a Mermaid diagram.\n\n## What each part does\n\n## Results"}
+            />
+            {!caseStudyColumnsExist && projects.length > 0 && (
+              <p className="mt-1 text-xs text-amber-600">
+                Run supabase-migrations/007-project-case-study.sql in Supabase before saving a case study or video.
+              </p>
+            )}
           </div>
 
           <div>

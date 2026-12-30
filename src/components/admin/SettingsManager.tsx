@@ -39,9 +39,9 @@ export default function SettingsManager({ onMutate }: Props) {
       await updateSetting("hero", settings.hero);
       await updateSetting("about", settings.about);
       await updateSetting("social_links", settings.social_links);
-      if (settings.resume_url) {
-        await updateSetting("resume_url", settings.resume_url);
-      }
+      await updateSetting("resume_url", settings.resume_url || null);
+      await updateSetting("availability", settings.availability);
+      await updateSetting("now", settings.now);
       await updateSetting("home_sections", settings.home_sections);
       await updateSetting("projects_section", settings.projects_section);
       await onMutate();
@@ -373,6 +373,71 @@ export default function SettingsManager({ onMutate }: Props) {
             }
             className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-primary focus:border-accent focus:ring-1 focus:ring-accent"
           />
+        </div>
+      </div>
+
+      {/* Availability + Now */}
+      <div className="space-y-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-accent">
+          Availability &amp; Now
+        </h3>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={settings.availability.open}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                availability: { ...settings.availability, open: e.target.checked },
+              })
+            }
+            className="rounded border-border"
+          />
+          <span className="text-sm text-primary">Show the &ldquo;open to work&rdquo; pill in the hero</span>
+        </label>
+        <div>
+          <label className="block text-sm font-medium text-primary mb-1">Availability text</label>
+          <input
+            value={settings.availability.text}
+            placeholder="Open to full-time roles and freelance work"
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                availability: { ...settings.availability, text: e.target.value },
+              })
+            }
+            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-primary focus:border-accent focus:ring-1 focus:ring-accent"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-primary mb-1">&ldquo;Now&rdquo; heading</label>
+          <input
+            value={settings.now.heading}
+            onChange={(e) =>
+              setSettings({ ...settings, now: { ...settings.now, heading: e.target.value } })
+            }
+            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-primary focus:border-accent focus:ring-1 focus:ring-accent"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-primary mb-1">
+            What you&apos;re studying / building now (one per line)
+          </label>
+          <textarea
+            rows={4}
+            value={settings.now.items.join("\n")}
+            placeholder={"Responsible AI: guardrails\nLLM evals with RAGAS and DeepEval"}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                now: { ...settings.now, items: e.target.value.split("\n").filter(Boolean) },
+              })
+            }
+            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-primary focus:border-accent focus:ring-1 focus:ring-accent resize-none"
+          />
+          <p className="mt-1 text-xs text-muted">
+            Shown on the home page next to your latest post. Leave empty to hide.
+          </p>
         </div>
       </div>
 
